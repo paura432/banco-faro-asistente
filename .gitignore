@@ -1,3 +1,6 @@
 __pycache__
 .env
 .learn
+.venv
+models/*
+!models/.gitkeep

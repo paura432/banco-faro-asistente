@@ -1,0 +1,134 @@
+{
+  "clientes": [
+    {
+      "id": "CL-104",
+      "nombre": "Nuria Velasco",
+      "cuenta_principal": "ES98 9999 0100 1100 0001 0458"
+    },
+    {
+      "id": "CL-131",
+      "nombre": "Álvaro Pardo",
+      "cuenta_principal": "ES94 9999 0100 1100 0001 0821"
+    },
+    {
+      "id": "CL-152",
+      "nombre": "Rocío Méndez",
+      "cuenta_principal": "ES20 9999 0100 1100 0001 1377"
+    }
+  ],
+  "cuentas": [
+    {
+      "iban": "ES98 9999 0100 1100 0001 0458",
+      "tipo": "Cuenta Faro",
+      "titulares": [
+        "CL-104"
+      ],
+      "saldo": 1240.35
+    },
+    {
+      "iban": "ES09 9999 0100 1100 0001 0702",
+      "tipo": "Cuenta Faro",
+      "titulares": [
+        "CL-104",
+        "CL-131"
+      ],
+      "saldo": 48.2
+    },
+    {
+      "iban": "ES57 9999 0100 1200 0002 0459",
+      "tipo": "Cuenta Ahorro Faro",
+      "titulares": [
+        "CL-104"
+      ],
+      "saldo": 3000.0
+    },
+    {
+      "iban": "ES94 9999 0100 1100 0001 0821",
+      "tipo": "Cuenta Faro Plus",
+      "titulares": [
+        "CL-131"
+      ],
+      "saldo": 5310.9
+    },
+    {
+      "iban": "ES20 9999 0100 1100 0001 1377",
+      "tipo": "Cuenta Joven",
+      "titulares": [
+        "CL-152"
+      ],
+      "saldo": 612.75
+    }
+  ],
+  "prestamos": [
+    {
+      "codigo": "P-2041",
+      "cliente": "CL-104",
+      "tipo": "personal",
+      "importe": 9000,
+      "plazo_meses": 36,
+      "tin": 7.95,
+      "cuota": 281.82,
+      "dia_cobro": 5,
+      "primer_vencimiento": "2025-09-05",
+      "cuotas_pagadas": 15,
+      "cuenta_cargo": "ES98 9999 0100 1100 0001 0458",
+      "estado": "activo"
+    },
+    {
+      "codigo": "P-2063",
+      "cliente": "CL-104",
+      "tipo": "personal",
+      "importe": 4800,
+      "plazo_meses": 30,
+      "tin": 9.45,
+      "cuota": 180.27,
+      "dia_cobro": 10,
+      "primer_vencimiento": "2026-03-10",
+      "cuotas_pagadas": 9,
+      "cuenta_cargo": "ES09 9999 0100 1100 0001 0702",
+      "estado": "activo"
+    },
+    {
+      "codigo": "P-1987",
+      "cliente": "CL-104",
+      "tipo": "personal",
+      "importe": 2000,
+      "plazo_meses": 12,
+      "tin": 6.95,
+      "cuota": 173.01,
+      "dia_cobro": 1,
+      "primer_vencimiento": "2024-06-01",
+      "cuotas_pagadas": 12,
+      "cuenta_cargo": "ES98 9999 0100 1100 0001 0458",
+      "estado": "liquidado"
+    },
+    {
+      "codigo": "P-2050",
+      "cliente": "CL-131",
+      "tipo": "personal",
+      "importe": 12000,
+      "plazo_meses": 60,
+      "tin": 8.45,
+      "cuota": 245.91,
+      "dia_cobro": 20,
+      "primer_vencimiento": "2025-11-20",
+      "cuotas_pagadas": 13,
+      "cuenta_cargo": "ES94 9999 0100 1100 0001 0821",
+      "estado": "activo"
+    },
+    {
+      "codigo": "P-2072",
+      "cliente": "CL-152",
+      "tipo": "estudios",
+      "importe": 6000,
+      "plazo_meses": 48,
+      "tin": 4.95,
+      "cuota": 138.04,
+      "dia_cobro": 1,
+      "primer_vencimiento": "2026-02-01",
+      "cuotas_pagadas": 10,
+      "cuenta_cargo": "ES20 9999 0100 1100 0001 1377",
+      "estado": "activo"
+    }
+  ]
+}
