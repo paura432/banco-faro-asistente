@@ -17,6 +17,10 @@ CLIENTE_ACTUAL = "CL-104"
 _ORIGINAL = json.loads(RUTA_BANCO.read_text(encoding="utf-8"))
 BANCO = copy.deepcopy(_ORIGINAL)
 PAGOS = {}  # (codigo, numero) -> pago hecho en esta sesión
+TRANSFERENCIAS = {}  # clave de idempotencia -> transferencia hecha
+
+# Límites de transferencias.md (sección «Límites de transferencias»)
+LIMITE_DIARIO = 10000.0
 
 
 def recargar():
@@ -24,6 +28,7 @@ def recargar():
     global BANCO
     BANCO = copy.deepcopy(_ORIGINAL)
     PAGOS.clear()
+    TRANSFERENCIAS.clear()
 
 
 def _error(codigo, mensaje):
@@ -128,6 +133,54 @@ def pagar_cuota_sin_idempotencia(codigo, numero):
     return _cobrar(codigo, numero, idempotente=False)
 
 
+def _cuenta_o_none(iban):
+    return next((c for c in BANCO["cuentas"] if c["iban"] == iban), None)
+
+
+def transferir(iban_destino, importe, clave):
+    """EXTRA. Transfiere dinero desde la cuenta principal del cliente a otro IBAN.
+    Respeta el límite diario de 10.000 € de transferencias.md; las transferencias entre
+    cuentas propias no cuentan. La clave de idempotencia la manda quien pide la transferencia:
+    si llega dos veces la misma clave, devuelve la misma transferencia con repetida=true.
+    Úsala SOLO si el cliente ha confirmado explícitamente la transferencia.
+    Errores posibles: importe_invalido, iban_invalido, misma_cuenta, clave_reutilizada,
+    saldo_insuficiente, limite_diario_superado."""
+    if clave in TRANSFERENCIAS:
+        previa = TRANSFERENCIAS[clave]
+        mismo_iban = previa["iban_destino"].replace(" ", "").upper() == iban_destino.replace(" ", "").upper()
+        if not mismo_iban or previa["importe"] != importe:
+            return _error("clave_reutilizada", "Esa clave ya se usó para otra transferencia distinta.")
+        return {**previa, "repetida": True}
+    if not isinstance(importe, (int, float)) or importe <= 0:
+        return _error("importe_invalido", "El importe tiene que ser un número mayor que 0.")
+    iban = iban_destino.replace(" ", "").upper()
+    if not (15 <= len(iban) <= 34 and iban[:2].isalpha() and iban[2:].isalnum()):
+        return _error("iban_invalido", f"{iban_destino} no es un IBAN válido.")
+    cliente = next(c for c in BANCO["clientes"] if c["id"] == CLIENTE_ACTUAL)
+    origen = _cuenta(cliente["cuenta_principal"])
+    destino = next((c for c in BANCO["cuentas"] if c["iban"].replace(" ", "") == iban), None)
+    if destino is origen:
+        return _error("misma_cuenta", "La cuenta de destino es la misma que la de origen.")
+    if origen["saldo"] < importe:
+        return _error("saldo_insuficiente",
+                      f"La cuenta principal tiene {origen['saldo']:.2f} € y la transferencia es de {importe:.2f} €.")
+    propia = destino is not None and CLIENTE_ACTUAL in destino["titulares"]
+    hoy = date.today().isoformat()
+    usado = sum(t["importe"] for t in TRANSFERENCIAS.values() if t["fecha"][:10] == hoy and not t["entre_cuentas_propias"])
+    if not propia and usado + importe > LIMITE_DIARIO:
+        return _error("limite_diario_superado",
+                      f"El límite diario es de {LIMITE_DIARIO:.0f} € y hoy ya se han transferido {usado:.2f} €.")
+    origen["saldo"] = round(origen["saldo"] - importe, 2)
+    if destino is not None:
+        destino["saldo"] = round(destino["saldo"] + importe, 2)
+    transferencia = {"clave": clave, "iban_origen": origen["iban"], "iban_destino": iban_destino,
+                     "importe": importe, "entre_cuentas_propias": propia,
+                     "saldo_cuenta_tras_transferencia": origen["saldo"],
+                     "fecha": datetime.now().isoformat(timespec="seconds"), "repetida": False}
+    TRANSFERENCIAS[clave] = transferencia
+    return transferencia
+
+
 TOOLS = [
     {
         "type": "function",
@@ -175,8 +228,28 @@ TOOLS = [
     },
 ]
 
+# EXTRA. El esquema no incluye la clave: la pone quien ejecuta la tool, no el modelo.
+TOOLS.append({
+    "type": "function",
+    "function": {
+        "name": "transferir",
+        "description": "Transfiere dinero desde la cuenta principal del cliente a un IBAN. Solo con "
+                       "confirmación explícita del cliente. Límite diario: 10.000 €. Errores: importe_invalido, "
+                       "iban_invalido, misma_cuenta, saldo_insuficiente, limite_diario_superado.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "iban_destino": {"type": "string", "description": "IBAN de la cuenta de destino."},
+                "importe": {"type": "number", "description": "Importe en euros."},
+            },
+            "required": ["iban_destino", "importe"],
+        },
+    },
+})
+
 REGISTRO = {
     "buscar_en_documentos": buscar_en_documentos,
     "consultar_prestamo": consultar_prestamo,
     "pagar_cuota": pagar_cuota,
+    "transferir": transferir,
 }
